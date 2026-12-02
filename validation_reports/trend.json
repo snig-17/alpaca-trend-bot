@@ -17,10 +17,10 @@
     "fast": 75,
     "slow": 150
   },
-  "periods_per_year": 292.6,
-  "is_sharpe": 0.898,
-  "oos_sharpe": 1.036,
-  "deflated_sharpe": 0.9998,
+  "periods_per_year": 292.8,
+  "is_sharpe": 0.89,
+  "oos_sharpe": 0.995,
+  "deflated_sharpe": 0.9997,
   "passing": true,
-  "generated_at": "2026-11-01T14:50:02"
+  "generated_at": "2026-12-02T05:32:02"
 }
