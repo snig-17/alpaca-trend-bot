@@ -41,7 +41,7 @@ set -a; source .env; set +a        # loads Alpaca PAPER keys (config.py also aut
 
 python bot.py dry     # pull live equity, compute targets, place NOTHING (market-hours independent)
 python bot.py once    # one rebalance pass; only fills during US market hours (09:30–16:00 ET)
-python test_safety.py        # 11 safety checks — all must PASS
+python test_safety.py        # safety checks — all must PASS (fully isolated: writes only to a temp dir, never state/ or journal/)
 python validate_for_live.py  # walk-forward validation; writes validation_reports/trend.json
 ```
 - Outside US market hours, `bot.py once` correctly logs `market_open: False` and
