@@ -1,0 +1,50 @@
+name: account-check
+
+# Read-only snapshot of the PAPER account: equity, previous close, buying power,
+# open positions, market status, plus the committed breaker state. Places no
+# orders and commits nothing. Run by hand from the Actions tab when the bot is
+# halted (bot.py dry is blocked by the HALTED preflight gate) or whenever you
+# want to see the live book without local keys.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: pip install alpaca-py pandas numpy
+      - name: Account snapshot (PAPER, read-only)
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          BOT_MODE: PAPER
+        run: |
+          python - <<'PY'
+          import json, datetime as dt
+          from bot import make_broker
+          b = make_broker()
+          eq = b.get_equity(); last = b.get_last_equity()
+          print("timestamp_utc:", dt.datetime.utcnow().isoformat(timespec="seconds"))
+          print(f"equity: {eq:,.2f}")
+          print(f"last_equity (prev close): {last:,.2f}" if last else "last_equity: n/a")
+          if last: print(f"day_pl: {(eq/last-1)*100:+.2f}%")
+          print(f"buying_power: {b.get_buying_power():,.2f}")
+          print("market_open:", b.is_market_open())
+          pos = b.get_positions()
+          print(f"open_positions: {len(pos)}")
+          for s, p in sorted(pos.items()):
+              print(f"  {s:8s} qty={p.qty:>12.4f} mv={p.market_value:>12,.2f} ({p.market_value/eq*100:+.2f}% of equity)")
+          print("--- committed state ---")
+          print(open("state/bot_state.json").read())
+          import os
+          print("HALTED file:", open("state/HALTED").read().strip() if os.path.exists("state/HALTED") else "absent")
+          PY
