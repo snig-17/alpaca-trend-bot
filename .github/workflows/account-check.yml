@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install dependencies
-        run: pip install alpaca-py pandas numpy
+        run: pip install alpaca-py yfinance pandas numpy scipy matplotlib
       - name: Account snapshot (PAPER, read-only)
         env:
           ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
