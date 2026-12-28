@@ -19,11 +19,61 @@ It exercises:
 """
 
 from __future__ import annotations
+import atexit
 import os
+import shutil
+import subprocess
+import sys
+import tempfile
 import numpy as np
 import pandas as pd
 
 import config
+
+# ---------------------------------------------------------------------------
+# ISOLATION: never touch the bot's real runtime files.
+#
+# The suite deletes KILL / HALTED / LIVE_AUTHORIZED / bot_state.json and the
+# end-to-end tests write journal rows. On a trading checkout that would silently
+# un-halt a bot a circuit breaker stopped (state/HALTED is a tracked safety gate)
+# and pollute the audit journal. Every module resolves these paths through the
+# `config.*` constants at call time (journal.py, preflight.py, bot.py), so pointing
+# the constants at a throwaway directory BEFORE anything else is imported isolates
+# the whole run. _assert_repo_untouched() at the end catches a regression.
+# ---------------------------------------------------------------------------
+_REAL_STATE_DIR = config.STATE_DIR
+_REAL_JOURNAL_DIR = config.JOURNAL_DIR
+_TMP = tempfile.mkdtemp(prefix="trader_test_safety_")
+atexit.register(shutil.rmtree, _TMP, ignore_errors=True)
+config.STATE_DIR = os.path.join(_TMP, "state")
+config.JOURNAL_DIR = os.path.join(_TMP, "journal")
+os.makedirs(config.STATE_DIR)
+os.makedirs(config.JOURNAL_DIR)
+config.STATE_FILE = os.path.join(config.STATE_DIR, "bot_state.json")
+config.HALT_FILE = os.path.join(config.STATE_DIR, "HALTED")
+config.KILL_FILE = os.path.join(_TMP, "KILL")
+config.LIVE_TOKEN_FILE = os.path.join(_TMP, "LIVE_AUTHORIZED")
+for _p in (config.STATE_FILE, config.HALT_FILE, config.KILL_FILE, config.LIVE_TOKEN_FILE):
+    assert _p.startswith(_TMP), f"test path escaped the temp dir: {_p}"
+    assert not _p.startswith(config.BASE_DIR), f"test path points into the repo: {_p}"
+
+
+def _git_status_state_journal() -> str | None:
+    """`git status --porcelain` of the REAL state/ and journal/ dirs, or None if git
+    is unavailable (not a repo, git not installed)."""
+    try:
+        return subprocess.run(
+            ["git", "status", "--porcelain", "--", _REAL_STATE_DIR, _REAL_JOURNAL_DIR],
+            cwd=config.BASE_DIR, capture_output=True, text=True, check=True,
+        ).stdout
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+
+
+# Snapshot BEFORE any test runs so the final check measures what the suite changed,
+# not what was already dirty in the working tree.
+_GIT_STATUS_BEFORE = _git_status_state_journal()
+
 import journal as J
 import preflight
 from preflight import TradingHalted
@@ -219,6 +269,24 @@ def test_backup_slot_holds():
     _clean()
 
 
+def _assert_repo_untouched():
+    print("\n[8] Suite left the real state/ and journal/ untouched")
+    ok(config.STATE_FILE.startswith(_TMP) and config.JOURNAL_DIR.startswith(_TMP),
+       f"paths were redirected to the temp dir ({_TMP})")
+    ok(config.HALT_FILE != os.path.join(_REAL_STATE_DIR, "HALTED"),
+       "test HALT file is not the repo's state/HALTED")
+    after = _git_status_state_journal()
+    if after is None or _GIT_STATUS_BEFORE is None:
+        print("  SKIP git not available / not a repo; cannot verify tree is clean",
+              file=sys.stderr)
+        return
+    ok(after == _GIT_STATUS_BEFORE,
+       "git status --porcelain state/ journal/ unchanged by the suite"
+       + ("" if after == _GIT_STATUS_BEFORE else f"\n--- before ---\n{_GIT_STATUS_BEFORE}--- after ---\n{after}"))
+    ok(after.strip() == "", "git status --porcelain state/ journal/ is empty"
+       + ("" if not after.strip() else f":\n{after}"))
+
+
 if __name__ == "__main__":
     print("=" * 70)
     print(" SAFETY TEST SUITE (MockBroker, no credentials, no network)")
@@ -231,4 +299,5 @@ if __name__ == "__main__":
     test_kill_file()
     test_end_to_end_then_crash()
     test_backup_slot_holds()
+    _assert_repo_untouched()
     print("\nAll safety checks passed.\n")
