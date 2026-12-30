@@ -1,11 +1,11 @@
 {
-  "day": "2026-12-29",
+  "day": "2026-12-30",
   "day_start_equity": 96746.11,
   "peak_equity": 96746.11,
   "day_pl": 0.0,
   "drawdown": 0.0,
   "consecutive_errors": 0,
   "day_start_source": "broker_last_equity",
-  "last_rebalance_date": "2026-12-29",
+  "last_rebalance_date": "2026-12-30",
   "last_rebalance_market_open": false
 }

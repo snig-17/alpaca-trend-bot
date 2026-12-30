@@ -1846,3 +1846,13 @@ timestamp,mode,symbol,signal,current_expo,target_expo,delta_notional,action,pric
 2026-12-29T22:51:39,PAPER,UUP,1.0,0.0,0.25,24186.53,SKIP_MARKET_CLOSED,29.92,75/150 EMA trend: signal=long; target +25.0% of equity
 2026-12-29T22:51:39,PAPER,FXY,0.0,0.0,0.0,0.0,SKIP_MARKET_CLOSED,56.25,75/150 EMA trend: signal=flat; target +0.0% of equity
 2026-12-29T22:51:39,PAPER,BTC/USD,0.0,0.0,0.0,0.0,HOLD,48097.1914,75/150 EMA trend: signal=flat; target +0.0% of equity
+2026-12-30T23:26:23,PAPER,SPY,1.0,0.0,0.2209,21370.67,SKIP_MARKET_CLOSED,729.61,75/150 EMA trend: signal=long; target +22.1% of equity
+2026-12-30T23:26:23,PAPER,EFA,0.0,0.0,0.0,0.0,SKIP_MARKET_CLOSED,99.51,75/150 EMA trend: signal=flat; target +0.0% of equity
+2026-12-30T23:26:23,PAPER,IEF,0.0,0.0,0.0,0.0,SKIP_MARKET_CLOSED,90.54,75/150 EMA trend: signal=flat; target +0.0% of equity
+2026-12-30T23:26:23,PAPER,TLT,0.0,0.0,0.0,0.0,SKIP_MARKET_CLOSED,79.17,75/150 EMA trend: signal=flat; target +0.0% of equity
+2026-12-30T23:26:23,PAPER,GLD,0.0,0.0,0.0,0.0,SKIP_MARKET_CLOSED,322.23,75/150 EMA trend: signal=flat; target +0.0% of equity
+2026-12-30T23:26:23,PAPER,DBC,1.0,0.0,0.2256,21827.1,SKIP_MARKET_CLOSED,27.51,75/150 EMA trend: signal=long; target +22.6% of equity
+2026-12-30T23:26:23,PAPER,DBA,0.0,0.0,0.0,0.0,SKIP_MARKET_CLOSED,25.43,75/150 EMA trend: signal=flat; target +0.0% of equity
+2026-12-30T23:26:23,PAPER,UUP,1.0,0.0,0.25,24186.53,SKIP_MARKET_CLOSED,29.96,75/150 EMA trend: signal=long; target +25.0% of equity
+2026-12-30T23:26:23,PAPER,FXY,0.0,0.0,0.0,0.0,SKIP_MARKET_CLOSED,56.4,75/150 EMA trend: signal=flat; target +0.0% of equity
+2026-12-30T23:26:23,PAPER,BTC/USD,0.0,0.0,0.0,0.0,HOLD,49744.8789,75/150 EMA trend: signal=flat; target +0.0% of equity
