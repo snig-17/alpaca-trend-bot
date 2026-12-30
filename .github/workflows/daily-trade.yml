@@ -37,7 +37,15 @@ jobs:
   trade:
     runs-on: ubuntu-latest
     steps:
+      # Check out the BRANCH, not the commit SHA GitHub pinned when the scheduled
+      # run was *created*. Scheduled runs often sit in the queue for hours; when
+      # the concurrency group then releases this run right after the previous one
+      # pushed its state, a SHA checkout starts from a stale tree and the persist
+      # step below is guaranteed a rebase conflict (seen 2026-12-30: two slots
+      # queued since 20:51/22:57 both executed at 23:26, the second failed).
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
@@ -73,10 +81,23 @@ jobs:
           # Push with rebase-retry: a concurrent commit must NOT silently drop this
           # run's state (that would reset the drawdown-breaker peak). Fail loudly if
           # we genuinely can't persist, so a broken breaker memory is never hidden.
+          #
+          # Journal CSVs are append-only and merge=union (.gitattributes), so two
+          # runs appending rows never conflict. For anything else that does
+          # conflict (state/bot_state.json), -X theirs keeps THIS run's version:
+          # it is the newer snapshot of the account. If a rebase still fails,
+          # abort it so the tree is clean for the next attempt -- a half-applied
+          # rebase used to make every remaining attempt fail instantly with
+          # "unmerged files" / "not currently on a branch".
           for i in 1 2 3 4 5; do
             if git push; then echo "state persisted"; exit 0; fi
             echo "push rejected; rebasing onto origin/master (attempt $i)"
-            git pull --rebase --autostash origin master || true
+            if ! git pull --rebase --autostash -X theirs origin master; then
+              echo "rebase failed; aborting it and retrying"
+              git rebase --abort || true
+              git fetch origin master
+            fi
+            sleep $((i * 5))
           done
           echo "::error::failed to persist state/journal after 5 attempts" >&2
           exit 1

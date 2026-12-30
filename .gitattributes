@@ -1,0 +1,3 @@
+# Journals are append-only audit trails written by GitHub Actions runs. Two runs
+# that each append rows must merge to BOTH sets of rows, never conflict.
+journal/*.csv merge=union
